@@ -1,0 +1,90 @@
+#gallery{position:relative;min-width:0;container:gl / inline-size;--glCut:polygon(0 11px,5px 11px,5px 5px,11px 5px,11px 0,calc(100% - 11px) 0,calc(100% - 11px) 5px,calc(100% - 5px) 5px,calc(100% - 5px) 11px,100% 11px,100% calc(100% - 11px),calc(100% - 5px) calc(100% - 11px),calc(100% - 5px) calc(100% - 5px),calc(100% - 11px) calc(100% - 5px),calc(100% - 11px) 100%,11px 100%,11px calc(100% - 5px),5px calc(100% - 5px),5px calc(100% - 11px),0 calc(100% - 11px))}
+#gallery button{cursor:pointer;background:none;border:none;color:inherit;padding:0;line-height:1.4;border-radius:0;font:inherit;touch-action:manipulation}
+#gallery button[hidden]{display:none}
+#gallery svg{width:18px;height:18px;display:block;flex:none}
+#gallery .glTools,#gallery .glPager,#gallery .glDialog>div{display:flex;align-items:center;justify-content:space-between}
+#gallery .glTools{gap:12px;min-height:44px;padding:0 6px 0 1px;margin:18px 0 14px}
+#gallery .glHelp{font-size:.95rem;font-weight:600;color:#584352}
+#gallery .glPager{gap:12px;flex-shrink:0}
+#gallery .glIndex{font:1.1rem var(--px);word-spacing:-.15em}
+#gallery .glPager button,#gallery .glDialog button{display:grid;place-items:center;width:40px;height:40px;background:var(--paper);border:2px solid var(--ink);box-shadow:2px 3px var(--ink)}
+#gallery .glPrev svg{transform:rotate(180deg)}
+#gallery button:disabled{opacity:.36;cursor:default}
+#gallery .glList{--glGap:22px;--glCols:3;display:grid;position:relative;grid-auto-flow:column;grid-auto-columns:calc((100% - var(--glGap) * (var(--glCols) - 1)) / var(--glCols));gap:var(--glGap);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;padding:3px 6px 10px 1px;scroll-padding-inline-start:1px}
+#gallery .glList::-webkit-scrollbar{display:none}
+#gallery .glCard{position:relative;min-width:0;isolation:isolate;scroll-snap-align:start;filter:drop-shadow(4px 5px 0 var(--ink));display:grid;perspective:1250px}
+#gallery .glFlipper{display:grid;padding:3px;position:relative;text-align:left;background:var(--ink);clip-path:var(--glCut);cursor:pointer;min-height:100%}
+#gallery .glFaces{display:grid;position:relative;background:var(--paper);clip-path:var(--glCut);isolation:isolate;padding-bottom:60px}
+#gallery .glFace{grid-area:1/1;display:flex;flex-direction:column;position:relative;backface-visibility:hidden;transition:transform .48s cubic-bezier(.25,.65,.22,1);background:var(--paper);min-width:0;transform:perspective(1000px) rotateY(0)}
+#gallery .glBack{transform:perspective(1000px) rotateY(-180deg);justify-content:center;align-items:center}
+#gallery .glFlipped .glFront{transform:perspective(1000px) rotateY(180deg)}
+#gallery .glFlipped .glBack{transform:perspective(1000px) rotateY(0)}
+#gallery .glPicture{height:clamp(166px,16cqw,204px);background:radial-gradient(#36213418 .95px,transparent 1.2px) 0 0 / 12px 12px,var(--glBG);position:relative;display:grid;place-items:center;border-bottom:2px solid var(--ink)}
+#gallery .glStamp{position:absolute;left:16px;top:12px;font:1.45rem/1 var(--px);color:var(--ink)}
+#gallery .glPicture>svg{position:absolute;left:16%;bottom:24%;color:var(--glDark);width:16px;height:16px}
+#gallery .glPicture>svg:nth-of-type(2){left:auto;bottom:auto;right:13%;top:21%;width:24px;height:24px;color:white;filter:drop-shadow(2px 2px 0 var(--glDark))}
+#gallery .glToken{width:130px;height:110px;filter:drop-shadow(0 6px 0 var(--glDark)) drop-shadow(4px 9px 0 #3312291a);display:block;transition:transform .28s}
+#gallery .glPixel{position:absolute;inset:0;background:var(--glMain);clip-path:polygon(0 18.18%,7.69% 18.18%,7.69% 9.09%,15.38% 9.09%,15.38% 0,38.46% 0,38.46% 9.09%,46.15% 9.09%,46.15% 18.18%,53.85% 18.18%,53.85% 9.09%,61.54% 9.09%,61.54% 0,84.62% 0,84.62% 9.09%,92.31% 9.09%,92.31% 18.18%,100% 18.18%,100% 45.45%,92.31% 45.45%,92.31% 54.55%,84.62% 54.55%,84.62% 63.64%,76.92% 63.64%,76.92% 72.73%,69.23% 72.73%,69.23% 81.82%,61.54% 81.82%,61.54% 90.91%,53.85% 90.91%,53.85% 100%,46.15% 100%,46.15% 90.91%,38.46% 90.91%,38.46% 81.82%,30.77% 81.82%,30.77% 72.73%,23.08% 72.73%,23.08% 63.64%,15.38% 63.64%,15.38% 54.55%,7.69% 54.55%,7.69% 45.45%,0 45.45%)}
+#gallery .glPixel:before,#gallery .glPixel:after{content:"";display:block;position:absolute;inset:0}
+#gallery .glPixel:before{background:linear-gradient(125deg,#fff7,transparent 40%,#23032836)}
+#gallery .glTexture1 .glPixel:after{background:linear-gradient(130deg,transparent 24%,#fff9 24% 30%,transparent 30% 34%,#fff7 34% 38%,transparent 38% 70%,#fff8 70% 76%,transparent 76%),linear-gradient(white,white) 20px 10px/20px 10px no-repeat,linear-gradient(white,white) 10px 20px/10px 20px no-repeat}
+#gallery .glTexture2 .glPixel:after{background:radial-gradient(ellipse at 23% 17%,#ffffff9c,transparent 45%),radial-gradient(#fffd 10%,transparent 13%) 0 0/4px 4px}
+#gallery .glTexture3 .glPixel:after{background:radial-gradient(circle,#973b22 0 22%,#fff8 23% 31%,transparent 33% 56%,#75340b60 62%,#55220b80 74%) 0 0/10px 10px}
+#gallery .glTexture4 .glPixel:after{background:radial-gradient(#ffffff98 26%,transparent 34%) 0 0/5px 5px,radial-gradient(#82335b60 24%,transparent 33%) 2px 1px/4px 4px}
+#gallery .glTexture5 .glPixel:after{background:conic-gradient(from 29deg at 62% 27%,#fff5,#300a0c33,#fff2,#63270630,#fff5,transparent,#fff1,#3512124d) 0 0/26px 29px,conic-gradient(at 21% 63%,#68202e40,#fff3,transparent,#fef3ba66) 2px 1px/17px 18px}
+#gallery .glTexture6 .glPixel:after{background:repeating-linear-gradient(66deg,#39184c61 0 2px,#fff5 2px 4px,transparent 4px 8px)}
+#gallery .glTexture7 .glPixel:after{background:repeating-linear-gradient(90deg,#06345777 0 2px,#fff6 2px 4px,transparent 4px 8px),repeating-linear-gradient(#06345777 0 2px,#fff6 2px 4px,transparent 4px 8px)}
+#gallery .glTexture8 .glPixel:after{background:radial-gradient(closest-side,#fff 20%,#fff0 37%) 2px 8px/22px 19px,conic-gradient(at 20% 52%,#f2ef8c99,#ffffff86,transparent,#db1669) 7px 2px/11px 11px}
+#gallery .glTexture9 .glPixel:after{background:radial-gradient(white 16%,transparent 26%) 2px 5px/11px 10px,radial-gradient(#fff171 9%,transparent 23%) 0 0/7px 9px,radial-gradient(#ffc 21%,transparent 25%) 5px 3px/19px 15px}
+#gallery .glTexture10 .glPixel:after{background:repeating-radial-gradient(ellipse at 13% 115%,#ffe2ed91 3%,#ac9bff5e 8%,#8ae0ffaa 13%,transparent 18%,#6256c5aa 24%);transform:skewY(11deg);inset:-20%}
+#gallery .glTexture11 .glPixel:after{background:repeating-linear-gradient(-50deg,#fff7 1px,transparent 2px 4px) 1px 0/6px 6px,repeating-linear-gradient(42deg,#3348214d 1px,transparent 3px 5px) 0 0/7px 8px}
+#gallery .glCopy{display:block;margin:0 20px;padding:20px 0 16px}
+#gallery .glCopy strong,#gallery .glBack strong{display:block;font:1.55rem/1.3 var(--px);-webkit-text-stroke:.5px}
+#gallery .glCopy>span{font-size:1rem;line-height:1.75;margin-top:10px;display:block;color:#564757}
+#gallery .glBack img{position:absolute;top:4px;left:4px;width:calc(100% - 8px);height:calc(100% - 54px);object-fit:contain;background:var(--glBG);border-radius:5px}
+#gallery .glBack strong{position:absolute;bottom:8px;text-align:center;font-size:1.3rem}
+#gallery .glTurn,#gallery .glLike,#gallery .glOpen{display:flex;gap:6px;align-items:center;position:absolute;height:44px;bottom:11px;font-size:.91rem;font-weight:700;z-index:2}
+#gallery .glTurn{left:20px}
+#gallery .glLike{right:18px}
+#gallery .glOpen{left:50%;transform:translateX(-50%)}
+#gallery .glLike svg{color:#c4b6bc}
+#gallery .glLike[aria-pressed=true]{color:#ae2e28}
+#gallery .glLike[aria-pressed=true] svg{color:var(--red)}
+#gallery .glFaces:after{content:"";position:absolute;left:15px;right:15px;bottom:58px;border-top:1px dashed #b5a2a2}
+#gallery .glChoice{color:var(--ink);text-align:center;font-weight:600;line-height:1.8;margin:15px auto 0;font-size:1rem}
+#gallery .glChoice:empty{display:none}
+#gallery .glDialog{max-width:min(93vw,900px);max-height:96svh;overflow:auto;border:3px solid var(--ink);background:var(--paper);box-shadow:5px 6px var(--ink);padding:12px;color:var(--ink);margin:auto}
+#gallery .glDialog::backdrop{background:#201828db}
+#gallery .glDialog>div{gap:15px;margin:0 4px 14px}
+#gallery .glDialog strong{font:1.5rem var(--px)}
+#gallery .glDialog button{font:1.6rem Arial}
+#gallery .glDialog img{max-height:calc(95svh - 100px);max-width:100%;height:auto;width:auto;object-fit:contain;display:block;margin:auto}
+#gallery button:focus-visible{outline:3px solid #225da7;outline-offset:1px}
+#gallery .glFlipper:focus-visible{background:#225da7}
+@media(hover:hover){
+  #gallery .glFlipper:hover .glToken{transform:translateY(-5px) rotate(-5deg)}
+  #gallery .glPager button:not(:disabled):hover{background:#ffbe4b}
+  #gallery .glLike:hover svg{color:var(--red)}
+}
+@container gl (max-width: 880px){
+  #gallery .glList{--glCols:2;--glGap:16px}
+}
+@container gl (max-width: 590px){
+  #gallery .glList{grid-auto-columns:min(89%,365px);--glGap:14px}
+  #gallery .glTools{gap:6px;padding-right:4px}
+  #gallery .glPager{gap:8px}
+  #gallery .glHelp{font-size:.88rem;max-width:12em;line-height:1.5}
+  #gallery .glCopy{margin:0 16px;padding:14px 0}
+  #gallery .glCopy strong{font-size:1.42rem}
+  #gallery .glIndex{font-size:1rem}
+  #gallery .glTurn{left:14px}
+  #gallery .glLike{right:14px}
+  #gallery .glTurn,#gallery .glLike,#gallery .glOpen{gap:4px;font-size:.875rem}
+}
+@container gl (max-width: 340px){
+  #gallery .glList{grid-auto-columns:94%}
+  #gallery .glHelp{max-width:6em}
+  #gallery .glFlipped .glLike span{display:none}
+  #gallery .glFlipped .glLike{width:40px;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){#gallery .glFace,#gallery .glToken{transition:none}}

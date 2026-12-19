@@ -1,236 +1,221 @@
 (() => {
 'use strict';
-const $ = id => document.getElementById(id);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const audio = window.BeadAudio;
-const nav = $('nav');
-const menu = $('menu');
-function setMenu(open) {
-  menu.setAttribute('aria-expanded', String(open));
-  menu.setAttribute('aria-label', open ? '收起目录' : '打开目录');
-  nav.classList.toggle('open', open);
+const $=id=>document.getElementById(id);
+const {survey,failures,motives,topics,prices}=window.ReportData;
+const audio=window.BeadAudio, icon=window.pxArt;
+const img=k=>'<i class="pixel" aria-hidden="true">'+icon(k)+'</i>';
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+document.querySelectorAll('[data-px]').forEach(node=>node.innerHTML=icon(node.dataset.px));
+const nav=$('nav'), menu=$('menu');
+function toggle(open){
+ nav.classList.toggle('open',open);
+ menu.setAttribute('aria-expanded',String(open));
+ menu.setAttribute('aria-label',open?'收起目录':'打开目录');
 }
-menu.onclick = () => setMenu(!nav.classList.contains('open'));
-document.addEventListener('click', e => {
-  if (!menu.contains(e.target)) setMenu(false);
-  const a = e.target.closest('a[href^="#"]');
-  if (!a) return;
-  if (a.hash.startsWith('#source')) $('sources').open = true;
-  if (a.hash && a.hash !== '#top') audio.tap(2);
+menu.onclick=()=>toggle(!nav.classList.contains('open'));
+document.addEventListener('click',e=>{
+ if(!menu.contains(e.target))toggle(false);
+ const a=e.target.closest('a[href^="#"]');
+ if(!a)return;
+ if(a.classList.contains('ref'))$('sources').open=true;
+ audio.tap(1);
 });
-document.addEventListener('keydown', e => {
- if(e.key === 'Escape' && nav.classList.contains('open')){setMenu(false);menu.focus()}
-});
-document.addEventListener('focusin',e=>{
- if (nav.classList.contains('open') && !e.target.closest('.bar')) setMenu(false);
-});
-const sound = $('audio');
-sound.onclick = () => {
-  if(audio.enabled) audio.disable();
-  else if(!audio.enable()){
-    sound.querySelector('strong').textContent='不可用';sound.disabled=true;return;
-  }
-  sound.setAttribute('aria-pressed', String(audio.enabled));
-  sound.querySelector('strong').textContent = audio.enabled?'开':'关';
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){toggle(false);menu.focus()}});
+document.addEventListener('focusin',e=>{if(!e.target.closest('.bar'))toggle(false)});
+if(location.hash.match(/^#s\d/))$('sources').open=true;
+$('audio').onclick=()=>{
+ if(audio.enabled)audio.disable();
+ else if(!audio.enable()){$('audio').querySelector('b').textContent='不可用';return}
+ $('audio').setAttribute('aria-pressed',String(audio.enabled));
+ $('audio').querySelector('b').textContent=audio.enabled?'开':'关';
 };
-const sections = [...document.querySelectorAll('.section')];
-const progress = $('progress');
-let frame,active=-1;
-function onScroll() {
- frame=0;
- const pos=scrollY/Math.max(document.documentElement.scrollHeight-innerHeight,1);
- progress.style.transform='scaleX('+Math.min(1,Math.max(0,pos))+')';
- let now=-1;
- sections.forEach((s,i)=>{
-   const box=s.getBoundingClientRect(),y=Math.min(innerHeight*.36,300);
-   if(box.top<=y && box.bottom>y) now=i;
- });
- if(active!==now){
-   [...nav.children].forEach((el,i)=>{if(i===now) el.setAttribute('aria-current','location');else el.removeAttribute('aria-current')});
-   active=now;
- }
+const parts=[...document.querySelectorAll('.part')];
+let active=-2,scheduled=0;
+function update(){
+ scheduled=0;
+ const max=document.documentElement.scrollHeight-innerHeight;
+ $('progress').style.transform='scaleX('+Math.max(0,Math.min(1,scrollY/Math.max(max,1)))+')';
+ const n=parts.reduce((a,el,i)=>el.getBoundingClientRect().top<Math.min(innerHeight*.38,330)?i:a,-1);
+ if(n===active)return;
+ active=n;
+ [...nav.children].forEach((a,i)=>{if(i===n)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
 }
-const schedule=()=>{if(!frame)frame=requestAnimationFrame(onScroll)};
+function schedule(){if(!scheduled)scheduled=requestAnimationFrame(update)}
 addEventListener('scroll',schedule,{passive:true});
 addEventListener('resize',schedule);
-if('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.body);
-if(location.hash.startsWith('#source')) $('sources').open=true;
-if(location.hash==='#top') scrollTo(0,0);
-const scene=document.querySelector('.scene');
-scene.addEventListener('pointermove',e=>{
- if(reduced.matches||e.pointerType!=='mouse')return;
- const r=scene.parentNode.getBoundingClientRect();
- scene.style.cssText='--yaw:'+((e.clientX-r.left)/r.width-.5)*6+'deg;--pitch:'+(.5-(e.clientY-r.top)/r.height)*5+'deg';
-});
-scene.addEventListener('pointerleave',()=>scene.style.cssText='');
-function group(id, cb, first=0){
- const items=[...$(id).querySelectorAll('button')];
- items.forEach((button,i)=> button.onclick=()=>{
-  if(button.getAttribute('aria-pressed')==='true')return;
-  items.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
-  audio.tap(i); cb(i);
- });
- cb(first);
+if(window.ResizeObserver)new ResizeObserver(schedule).observe(document.body);
+function group(id,show,start=0){
+ const list=[...$(id).querySelectorAll('button')];
+ const select=n=>{list.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));show(n)};
+ list.forEach((b,i)=>b.onclick=()=>{select(i);audio.tap(i)});
+ select(start);
 }
-function bars(target, rows, maximum, highlighted, unit=''){
- const box=$(target);
- box.innerHTML=rows.map(([label,n],i)=>
-  '<div class="barRow '+(i===highlighted?'trackHot':'')+'"><span class="rowtext">'+label+'</span><div aria-hidden="true" class="track"><i style="--size:'+100*n/maximum+'%;--rank:'+i+'"></i></div><span class="rowval">'+n+unit+'</span></div>').join('');
-}
-const prices=[['串珠',20],['烤胶画',22],['拼豆',25],['石膏娃娃',25],['奶油胶',35],['流体熊',40],['羊毛毡',40],['漆扇',45],['流麻',45],['香薰蜡烛',45],['陶艺',70],['烘焙',80],['木作',100],['银饰',160],['烧玻璃',160]];
-const interests=[['可爱萌物',95],['动漫游戏',68],['真人形象',61],['简约符号等',39],['国风风景等',5],['其他',2]];
-const sizes=[['小型',53],['中型',58],['偏大',26]];
-const market=[
- ['做一次手作，花多少钱？','元 / 次','调研组抽样的单次体验挂牌均价，每类 1 至 3 家门店。价格仅供横向比较。'],
- ['最爱拼什么？','人','137 人作答，可多选。可爱萌物包括小动物、食物和表情包等。'],
- ['最常拼多大的作品？','人','137 人作答。按问卷中的大致颗数分组，小型在 200 颗以内，中型 200 至 800 颗，偏大为 800 至 2,000 颗。']
-];
-let expanded=false;
-function drawMarket(i){
- const [title,unit,note]=market[i];
- $('marketTitle').textContent=title;
- $('marketUnit').textContent=unit;
- $('marketNote').textContent=note;
- $('allCosts').hidden=i!==0;
- $('allCosts').setAttribute('aria-expanded',String(expanded));
- $('allCosts').textContent=expanded?'收起，查看常见 6 类':'查看全部 15 类';
- if(i===0){
-   const rows=expanded?prices:[0,2,6,10,11,13].map(k=>prices[k]);
-   bars('marketChart',rows,160,expanded?2:1);
- }else bars('marketChart',i===1?interests:sizes,137,i===1?0:1);
-}
-group('marketTabs',i=>{expanded=false;drawMarket(i)});
-$('allCosts').onclick=()=>{
- const y=$('allCosts').getBoundingClientRect().top;
- expanded=!expanded; drawMarket(0);
- const top=$('allCosts').getBoundingClientRect().top;
- if(!expanded&&top<100) $('marketTabs').scrollIntoView({block:'center'});
- else if(expanded&&y<150) $('marketTabs').scrollIntoView({block:'start'});
- audio.tap(2);
-};
-const failures=[
- [['放错颜色或位置',73],['豆子撒落',66],['转移贴纸带起豆子',51],['缺色',43],['豆子高低不平',34],['立体搭建坍塌',25],['以上都没有',17]],
- [['烫不熟，容易散',62],['翘边卷曲',59],['过度熨烫糊掉',54],['局部受热不均',45],['粘纸拉丝',40],['烫黄烫焦',34],['串色晕染',29],['融合程度不一',20],['以上都没有',14]],
- [['打孔打裂或打歪',37],['变形、拼接错位',32],['冷却后开裂断裂',28],['水洗后变形散架',23],['以上都没有',59]]
-];
-group('failTabs',i=>bars('failChart',failures[i],113,0));
-$('peopleGrid').innerHTML=Array.from({length:137},(_,i)=>'<i class="'+(i>=113?'no':'yes')+'"></i>').join('');
-const survey=[
- [['享受图案慢慢成形',[1,6,17,40,73]],['摆豆时感到平静放松',[4,11,25,52,45]],['暂时减少刷社交平台的欲望',[5,13,26,69,24]],['暂时放下学习或工作的烦心事',[8,16,32,55,26]],['专注，不易被外界消息打扰',[12,28,37,40,20]]],
- [['亲手做出实物带来成就感',[0,3,7,32,95]],['烦躁、紧绷得到缓解',[5,8,21,15,88]],['看着成品有小小的掌控感',[2,9,24,56,46]]],
- [['长时间做不满意会感到挫败',[7,22,43,47,18]],['在意成品外观，会与他人比较',[14,31,44,36,12]],['完成后第一想法是发到社交平台',[18,34,42,32,11]]]
-];
-const motives=[['做出实体成品',95],['舒缓压力',93],['打发空闲时间',65],['获得专注',60],['送朋友礼物',55],['打卡与分享',24],['其他',3]];
-group('moodTabs',i=>{
- const el=$('ratings');
- if(i===3){
-   el.innerHTML='<div class="bars" id="motives"></div>';bars('motives',motives,137,0);
-   $('ratingNote').textContent='137 人作答，可多选。数字为选择该动机的人数。';
-   return;
- }
- el.innerHTML=survey[i].map(([label,counts],n)=>{
-  const score=counts.reduce((acc,c,index)=>acc+c*(index+1),0)/137;
-  return '<details class="rating"><summary><span class="ratinghead"><span>'+label+'</span><b>'+score.toFixed(2)+'</b></span><span class="track"><i style="--size:'+score*20+'%;--rank:'+n+'"></i></span></summary><div class="votes">'+counts.map((a,j)=>'<span>'+(j+1)+' 分<b>'+a+' 人</b></span>').join('')+'</div></details>';
- }).join('');
- $('ratingNote').textContent='137 人自评，满分 5 分。点开任意一行可查看 1 至 5 分的人数分布。';
-});
-const colors={g:'#249e70',l:'#78c95a',r:'#f0462d',k:'#422824',p:'#ff858f',w:'#fffdf0',y:'#ffc020',o:'#ff912b',b:'#5898ff'};
-const patterns=[
- ['小花',['....rr.rr....','...rrrrrrr...','...rrryrrr...','.rrryyyyyrrr.','.rrrywyyyrrr.','..rryyyyyrr..','...rryyyrr...','...rrrrrrr...','....rrgrr....','..gg..g..gg..','..glggggglg..','...ggggggg...','......g......']],
- ['草莓',['......g......','..gg..g..gg..','...ggggggg...','..rrgggggrr..','.rrgrrgrrgrr.','.rwrrrrrwrrr.','.rrrywrrrryr.','.ryrrrryrrrr.','..rrryrrryr..','..rryrrrrrr..','...rrrryrr...','....rrrrr....','.....rrr.....']],
- ['笑脸',['....kkkkk....','..kkyyyyykk..','.kyyyyyyyyyk.','.kyyyyyyyyyk.','kyyykyyykyyyk','kyyykyyykyyyk','kyppy yy yyppyk','kyykyyyyykyyk','kyyykkkkkyyyk','.kyyyyyyyyyk.','.kyyyyyyyyyk.','..kkyyyyykk..','....kkkkk....'].map(s=>s.replaceAll(' ',''))]
-];
-const board=$('board'),count=$('count'), hint=$('hint'), fill=$('fill'), dl=$('saveArt'), reset=$('again');
-dl.onclick=()=>{
- const preview=new Image();preview.src=$('download').href;preview.alt='拼好的'+patterns[current][0]+'纪念卡';
- $('posterBody').replaceChildren(preview);
- if(typeof $('poster').showModal==='function')$('poster').showModal();else $('download').click();
-};
-$('closePoster').onclick=()=>$('poster').close();
-$('poster').onclick=e=>{
- const r=e.currentTarget.getBoundingClientRect();
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();
-};
-let current=0,remaining,total,steps,batch;
-const picture=rows=>'<svg aria-hidden="true" viewBox="0 0 13 13">'+rows.join('').split('').map((k,i)=>k==='.'?'':'<rect x="'+(i%13)+'" y="'+Math.floor(i/13)+'" width="1.04" height="1.04" fill="'+colors[k]+'"/>').join('')+'</svg>';
-$('patternTabs').innerHTML=patterns.map(([name,rows],i)=>'<button aria-pressed="'+(i===0)+'">'+picture(rows)+name+'</button>').join('');
-function makeDownload(){
- const c=document.createElement('canvas');c.width=1080;c.height=1260;
- const g=c.getContext('2d');
- g.fillStyle='#fff9e9';g.fillRect(0,0,c.width,c.height);
- const dot=(x,y,r,paint)=>{g.fillStyle=paint;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
- for(let y=18;y<c.height;y+=36)for(let x=18;x<c.width;x+=36)dot(x,y,1.7,'#e4dbc2');
- const [name,rows]=patterns[current];
- rows.join('').split('').forEach((k,i)=>{
-  if(k==='.')return;
-  const x=540+(i%13-6)*66,y=510+(Math.floor(i/13)-6)*66;
-  dot(x+3,y+8,32,'#41251124');dot(x,y+4,32,colors[k]);dot(x,y+4,32,'#3a1e003b');dot(x,y,32,colors[k]);
-  const shine=g.createRadialGradient(x-7,y-24,1,x,y,34);shine.addColorStop(0,'#fff7');shine.addColorStop(.76,'#fff0');shine.addColorStop(1,'#36240f14');
-  dot(x,y,32,shine);dot(x,y,15,'#fff5');dot(x,y+1,14,colors[k]);dot(x,y+1,14,'#10070080');dot(x,y+4,11,'#180e004f');
- });
- g.textAlign='center';g.fillStyle='#29241e';g.font='900 60px "PingFang SC","Microsoft YaHei",sans-serif';g.fillText('给生活拼个暂停键',540,1080);
- g.font='500 32px "PingFang SC","Microsoft YaHei",sans-serif';g.fillText('拼豆观察     /     '+name+'     /     '+total+' 颗豆',540,1160);
- $('download').download='我的拼豆-'+name+'.png';$('download').href=c.toDataURL('image/png');
-}
-function finish(){
- fill.hidden=true;dl.hidden=false;
- hint.textContent='拼好啦！这幅'+patterns[current][0]+'送给你。';audio.finish();makeDownload();
- if(reduced.matches)return;
- const fx=document.querySelector('.confetti');
- for(let k=0;k<22;k++){
-  const piece=document.createElement('i'), angle=k*2.4;
-  piece.style.cssText='--c:'+Object.values(colors)[k%8]+';--x:'+Math.cos(angle)*board.clientWidth*.66+'px;--y:'+Math.sin(angle)*board.clientWidth*.66+'px';
-  fx.append(piece);piece.addEventListener('animationend',()=>piece.remove(),{once:true});
- }
-}
-function addBead(button){
- if(!button.classList.contains('empty'))return;
- const focused=button===document.activeElement;
- button.className='bead added';button.disabled=true;button.removeAttribute('aria-label');button.setAttribute('aria-hidden','true');
- remaining--; count.textContent=(total-remaining)+' / '+total;
- if(remaining===0)finish();
- else {audio.tap(total-remaining);hint.textContent='再放 '+remaining+' 颗豆子';}
- if(focused&&!batch)(board.querySelector('.empty')||dl).focus({preventScroll:true});
-}
-function drawBoard(i){
- current=i;clearInterval(batch);batch=null;
- fill.disabled=false;fill.hidden=false;dl.hidden=true;$('download').removeAttribute('href');
- board.replaceChildren();const data=patterns[i][1].join('');
- const all=Array.from(data).map((k,j)=>k==='.'?null:j).filter(j=>j!==null);
- total=all.length;remaining=8;steps=Array.from({length:remaining},(_,j)=>all[Math.floor(total*(j+.5)/remaining)]);
- data.split('').forEach((k,j)=>{
-  const missing=steps.includes(j);const el=document.createElement(missing?'button':'span');
-  if(k!=='.') el.style.setProperty('--c',colors[k]);
-  if(missing){
-   el.className='empty';el.setAttribute('aria-label','放豆，第 '+(Math.floor(j/13)+1)+' 行第 '+(j%13+1)+' 格');
-   el.onclick=()=>addBead(el);
-  }else{if(k!=='.')el.className='bead';el.setAttribute('aria-hidden','true')}
-  board.append(el);
- });
- count.textContent=(total-remaining)+' / '+total;hint.textContent='点按虚线空位，放入豆子';
-}
-group('patternTabs',drawBoard);
-reset.onclick=()=>{audio.tap(0);drawBoard(current)};
-fill.onclick=()=>{
- const focus=fill.matches(':focus-visible');
- fill.disabled=true;
- const step=()=>{
-  const item=board.querySelector('.empty');if(item)addBead(item);
-  if(!remaining){clearInterval(batch);batch=null;if(focus)dl.focus({preventScroll:true})}
+function flip(el,i){
+ el.onclick=()=>{
+   const back=el.getAttribute('aria-pressed')!=='true';
+   el.setAttribute('aria-pressed',String(back));
+   el.querySelector('.front').setAttribute('aria-hidden',String(back));
+   el.querySelector('.back').setAttribute('aria-hidden',String(!back));
+   audio.tap(i);
  };
- if(reduced.matches){while(remaining)step()}else{batch=setInterval(step,105)}
-};
-const visible=entries=>entries.forEach(entry=>{
- if(!entry.isIntersecting)return;
- const el=entry.target;observe.unobserve(el);
- if(reduced.matches||!el.animate)return;
- el.animate([{transform:'translateY(22px)',opacity:.32},{transform:'none',opacity:1}],{duration:640,easing:'cubic-bezier(.25,.7,.2,1)'});
- if(el.classList.contains('people'))el.querySelectorAll('i').forEach((dot,i)=>dot.animate([{transform:'translate(0,-10px) scale(.6)',opacity:.3},{transform:'none',opacity:1}],{duration:280,delay:i*4,fill:'backwards'}));
- else el.querySelectorAll('.track i').forEach((t,i)=>t.animate([{transform:'scaleX(.05)'},{transform:'scaleX(1)'}],{duration:630,delay:i*25,easing:'ease-out',fill:'backwards'}));
+}
+function bars(rows,maximum,hot=0,fmt=n=>n+' 人',cls=''){
+ return '<div class="bars '+cls+'">'+rows.map(([name,n],i)=>'<div class="barRow '+(i===hot?'hot':'')+'"><span>'+name+'</span><span class="track" aria-hidden="true"><i style="--val:'+(100*n/maximum)+'%;--idx:'+i+'"></i></span><b>'+fmt(n)+'</b></div>').join('')+'</div>';
+}
+group('choice',i=>{
+ $('introReply').textContent=[
+ '下一条视频，手指一划就到。两小时过去，屏幕里的人和事换了又换。有人却愿意把同样长的一段时间，花在一幅小小的拼豆上。',
+ '剧集里的人物，在两小时里可以走过半生。关掉屏幕，也有人挑出最喜欢的一个角色，花两小时把它拼出来。',
+ '两小时，够不够拼好一只巴掌大的小猫？我们问了 137 位拼豆玩家，想知道他们为什么愿意把时间交给一颗颗小豆子。'
+ ][i];
+},2);
+const weibo=[['拼豆',23724],['手帐',18562],['毛线编织',3114],['插花',2176],['钩针',2175],['十字绣',1529],['积木',1060],['刺绣',952],['缠花',750]];
+const redbook=[['拼豆',258.6,8195.3],['我染上了拼豆',161.6,4350.8],['小红书拼豆大赛',36.1,1062.5],['拼豆实用主义',43.4,1449.3]];
+function combo(){
+ const dots=redbook.map((r,i)=>[78+96*i,212-186*r[2]/9000]);
+ let x='<h4>拼豆话题有多少次浏览和讨论？</h4><div class="series"><span>浏览量（亿次）</span><span>讨论量（万次）</span></div>';
+ x+='<svg viewBox="0 0 444 241" class="combo" role="img" aria-label="4个话题的浏览量柱图和讨论量折线图，具体数值在下方表格">'+
+ [0,1,2,3].map(i=>'<path stroke="currentColor" opacity=".15" d="M34 '+(212-62*i)+'h369"/><text x="29" text-anchor="end" y="'+(217-62*i)+'">'+(i*100)+'</text><text x="411" y="'+(217-62*i)+'">'+(i*3000)+'</text>').join('')+
+ dots.map(([cx],i)=>'<rect x="'+(cx-23)+'" y="'+(212-redbook[i][1]*.62)+'" width="46" height="'+(redbook[i][1]*.62)+'" fill="#ffad54"/><text text-anchor="middle" x="'+cx+'" y="235">0'+(i+1)+'</text>').join('')+
+ '<polyline points="'+dots.map(a=>a.join(',')).join(' ')+'" fill="none" stroke="#6555b2" stroke-width="3"/>'+dots.map(([cx,cy])=>'<rect x="'+(cx-5)+'" y="'+(cy-5)+'" width="10" height="10" fill="#6555b2"/>').join('')+'</svg>';
+ return x+'<table class="topics"><thead><tr><th>话题</th><th>浏览（亿）</th><th>讨论（万）</th></tr></thead><tbody>'+redbook.map(([label,n,m],i)=>'<tr><td>0'+(i+1)+'　#'+label+'</td><td>'+n+'</td><td>'+m+'</td></tr>').join('')+'</tbody></table><p class="note">横轴为 4 个独立话题，连线辅助比较。不同话题可能重复覆盖同一内容，不能相加。采集日期未记录。</p>';
+}
+group('socialTabs',i=>{
+ $('platform').innerHTML=i?combo():'<h4>微博手作超话热度排行</h4>'+bars(weibo,23724,0,n=>n.toLocaleString('en-US'),'shortBars')+'<p class="note">调研组记录的 11 月平台热度值，未注明年份。热度是平台指标，不等于发帖数或人数。</p>';
 });
-if('IntersectionObserver' in window){
- var observe=new IntersectionObserver(visible,{threshold:.07});
- document.querySelectorAll('.reveal').forEach(el=>observe.observe(el));
+const stats=[
+ ['shop','2.91','亿元','电商销售额','魔镜洞察统计，2025 年主流电商平台的拼豆销售额同比增长 896.46%。这一数值不包含全部线下门店的收入。'],
+ ['house','1,601','家','相关企业','截至 2026 年 5 月 27 日，企查查记录的国内现存拼豆相关企业共有 1,601 家。统计对象是企业，一家企业可能开多家店。'],
+ ['phone','9,018','%','春节团购订单增幅','抖音生活服务数据显示，2026 年春节期间，Z 世代购买拼豆团购的订单量同比增长 9,018%。这项统计只涉及该平台和这段假期。']
+];
+$('stats').innerHTML=stats.map(([k,n,u,title,note])=>'<button class="flip" aria-pressed="false"><span class="front">'+img(k)+'<strong>'+n+'<small>'+u+'</small></strong><b>'+title+'</b><span class="fliphint">翻面</span></span><span class="back" aria-hidden="true"><b>'+title+'</b>'+note+'<span class="fliphint">翻回</span></span></button>').join('');
+[...$('stats').children].forEach(flip);
+const profile=[
+ ['Z 世代与千禧一代','93.41',[['Z 世代',52.46],['千禧一代',40.95],['α 世代',4.58],['X 世代',1.43],['婴儿潮世代',.58]],'按资料中的代际划分，1995 至 2009 年出生的 Z 世代占了一半以上。'],
+ ['上班族与自由职业者','93.41',[['上班族与自由职业者',93.41],['其他职业',6.59]],'艾媒公开摘要将上班族和自由职业者合并列为消费主力，此处仅展示可核实的合计占比。'],
+ ['二线与新一线城市','70.99',[['二线城市',43.62],['新一线城市',27.37],['一线城市',15.43],['三线城市',9.26],['四线及以下',4.32]],'超过七成受访消费者生活在二线或新一线城市，其中二线城市人数占比最高。']
+];
+group('profileTabs',i=>{
+ const [label,percent,values,detail]=profile[i];
+ $('peopleCopy').innerHTML='<p class="metric">'+img(['penguin','cup','house'][i])+'<strong>'+percent+'%</strong></p><p>'+label+'在这组消费者中的合计占比</p>';
+ $('profile').innerHTML=bars(values,100,0,x=>x.toFixed(2)+'%',i===1?'workBars':'')+'<p>'+detail+'</p>';
+});
+const topicIcons=['penguin','star','game','heart','cat','pencil','flower','cup','pencil','gift','penguin','cat','flower','box','star','lamp','palette','tv','bird','sprout','heart'];
+let page=0;
+function loadCloud(n){
+ page=(n+3)%3;
+ const start=page*7;
+ $('cloudCount').textContent=(page+1)+' / 3';
+ $('cloud').innerHTML=topics.slice(start,start+7).map(([name],i)=>'<button style="--i:'+i+'">'+name.split('（')[0]+'</button>').join('');
+ group('cloud',i=>{
+  const [title,values]=topics[start+i];
+  $('orbitCore').innerHTML=img(topicIcons[start+i]);
+  $('idea').innerHTML='<h4>'+title+'</h4><p>'+values+'</p>';
+ });
+}
+$('prevCloud').onclick=()=>{loadCloud(page-1);audio.tap(1)};
+$('nextCloud').onclick=()=>{loadCloud(page+1);audio.tap(3)};
+loadCloud(0);
+const cross=[[137,68,61,95,39,5,2],[1,1,0,0,0,0,0],[128,63,56,91,37,5,2],[7,4,4,3,2,0,0],[1,0,1,1,0,0,0]];
+function drawLikes(){
+ const [base,...values]=cross[$('ageFilter').selectedIndex];
+ const rows=['动漫游戏','真人形象','可爱萌物','简约符号等','国风风景等','其他'].map((name,i)=>[name,values[i]]);
+ $('likes').innerHTML=bars(rows,base,values.indexOf(Math.max(...values)),x=>x+' 人 · '+(x/base*100).toFixed(1)+'%','longBars');
+ $('likesNote').textContent='本组 '+base+' 人，可多选，百分比按本组人数计算。'+(base<10?'本组样本极少，不宜推断同龄人的偏好。':'');
+}
+$('ageFilter').onchange=drawLikes;drawLikes();
+let ordered=false;
+function drawPrices(){
+ const list=ordered?[...prices].sort((a,b)=>a[1]-b[1]):prices;
+ $('priceGrid').innerHTML='<table class="costTable"><thead><tr><th>手作项目</th><th colspan="2">体验均价（元）</th><th>绘画<br>审美</th><th>难以<br>返工</th><th>专业<br>操作</th></tr></thead><tbody>'+list.map(([name,n,...flags])=>'<tr class="'+(name==='拼豆'?'hot':'')+'"><th>'+name+'</th><td><div class="track"><i style="--val:'+n/160*100+'%"></i></div></td><td>'+n+'</td>'+flags.map(f=>'<td aria-label="'+(f?'存在':'无')+'"><span class="square '+(f?'yes':'')+'"></span></td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+$('costOrder').onclick=()=>{ordered=!ordered;drawPrices();$('costOrder').textContent=ordered?'恢复原顺序':'按价格排序';audio.tap(5)};
+drawPrices();
+const sizes=[['200 颗以内','约 30 分钟内','迷你挂件、小冰箱贴','10 cm² 以内'],['200–800 颗','约 30–120 分钟','钥匙扣、杯垫','约 10–80 cm²'],['800–2,000 颗','约 2–4 小时','小立牌、小幅场景画','约 80–200 cm²'],['2,000 颗以上','4 小时以上','大幅挂画，复杂款可达十几小时','200 cm² 以上']];
+function duration(){
+ const i=Number($('sizeRange').value);
+ const [qty,time,what,area]=sizes[i];
+ $('scaleText').innerHTML='<strong>'+time+'</strong><span>'+qty+'，'+area+'</span><p>'+what+'</p>';
+ $('sizeRange').setAttribute('aria-valuetext',qty+'，'+time);
+ $('sizeBars').innerHTML=bars([['小型',53],['中型',58],['偏大',26]],137,i,n=>n+' 人 · '+(100*n/137).toFixed(1)+'%','longBars')+'<p class="note">小型约 200 颗以内，中型 200 至 800 颗，偏大 800 至 2,000 颗。问卷未单列更大尺寸。</p>';
+}
+$('sizeRange').oninput=()=>{duration();audio.tap(3)};
+duration();
+$('peopleGrid').innerHTML=Array.from({length:137},(_,i)=>'<i class="'+(i<113?'yes':'no')+'"></i>').join('');
+group('failTabs',i=>{
+ $('failPoint').textContent=['摆豆时，73 人曾经放错颜色或位置。','62 人遇过豆子没烫熟、一碰就散。','37 人打孔时把作品打裂，或打歪了。'][i];
+ $('failChart').innerHTML=bars(failures[i],113,0,n=>n+' 人','failureBars');
+});
+$('motives').innerHTML=bars(motives,137,0,n=>n+' 人 · '+(100*n/137).toFixed(1)+'%','longBars motives');
+function ratings(id,i){
+ $(id).innerHTML=survey[i].map(([name,counts],k)=>{
+  const n=counts.reduce((s,c,j)=>s+c*(j+1),0)/137;
+  return '<details class="rating"><summary><span>'+name+'</span><b>'+n.toFixed(2)+'</b><span class="track"><i style="--val:'+20*n+'%;--idx:'+k+'"></i></span></summary><div class="votes">'+counts.map((c,j)=>'<span>'+(j+1)+' 分<b>'+c+' 人</b></span>').join('')+'</div></details>';
+ }).join('');
+}
+group('feelTabs',i=>ratings('scores',i));ratings('pressure',2);
+const words=[
+ ['成就感',15,'太累了！！！！！但是很有成就感'],
+ ['喜欢',10,'我很喜欢玩拼豆'],
+ ['时间',8,'开心，觉得时间被记录了。看到成品可以回忆自己当时的想法感受'],
+ ['成品',7,'特别的期待最后的成品，最后做出来虽然有一点小瑕疵，但是也很有成就感'],
+ ['开心',6,'和朋友去的呀 特别开心的一个下午！'],
+ ['幸福',4,'可以在平凡的生活中感受到满足感，感觉非常幸福'],
+ ['过程',4,'在拼的过程中非常享受'],
+ ['慢慢',3,'慢慢拼的过程让人静下心来，虽然有点费耐心，但看到成品会很满足。'],
+ ['很累',3,'很累，但是挺有意义的'],
+ ['解压',3,'解压、好玩，拼自己喜欢的角色很有成就感'],
+ ['上瘾',2,'特别上瘾，想拼10000个']
+];
+$('terms').innerHTML=words.map(([w,n])=>'<button>'+w+'<b>'+n+'</b></button>').join('');
+group('terms',i=>$('voice').textContent='“'+words[i][2]+'”');
+const roles=[
+ ['体验型玩家','cup','偶尔和朋友相约，挑一张容易完成的图，给忙碌的一周留一个安静的下午。'],
+ ['复刻爱好者','heart','把喜欢的动漫、游戏人物或舞台造型，按照现成图纸做成挂件和徽章。'],
+ ['图纸创作者','pencil','一格格画出轮廓，调整色号和细节，再把原创图纸发到社区里交换。'],
+ ['立体结构玩家','box','把一个立体物件拆成若干平面，考虑接口和受力，最后把烫好的零件拼起来。'],
+ ['接单手作人','shop','接收定制需求，从选图、备料、报价到包装寄出，把手作变成一份工作。']
+];
+$('roles').innerHTML=roles.map(([r,k])=>'<button>'+img(k)+r+'</button>').join('');
+group('roles',i=>$('roleText').textContent=roles[i][2]);
+const history=[
+ ['1962','pencil','一块图案板的专利','Gunnar Knutsson 在瑞典申请与作业治疗有关的图案板制作方法专利。1967 年，专利获批。',6],
+ ['1971','palette','管珠遇上钉板','后来推出 Hama 品牌的丹麦厂商开始销售 Midi 豆和钉板。那时，作品还需要用胶水固定。',7],
+ ['1979','iron','熨斗代替胶水','厂商推出熨烫定型的方法，让相邻的塑料豆在受热后连在一起。',7],
+ ['1981','gift','走进更多家庭','美国品牌 Perler 开始经营拼豆。钉板、管珠和熨烫，成了许多家庭熟悉的手工组合。',7],
+ ['2004','house','一间家庭作坊','在浙江金华，明创拼豆的前身还是一间家庭作坊。2013 年公司正式成立，早期产品主要销往海外。',8],
+ ['2024','tv','从剧集走到电商平台','年底，《永夜星河》带起拼豆复刻热潮。12 月，淘宝天猫正式建立拼豆商品类目。',2],
+ ['2025','star','进入年度十大商品','拼豆入选淘宝年度十大商品。喜欢同一张图纸的陌生人，开始在网上交流色号、尺寸和烫法。',4],
+ ['2026','shop','从线上图纸到线下门店','春节假期，拼豆体验团购受到年轻消费者欢迎。有人第一次走进手作店，也有人已经在研究立体结构和特殊烫法。',4]
+];
+$('years').innerHTML=history.map(([year])=>'<button>'+year+'</button>').join('');
+group('years',i=>{
+ const [year,k,title,story,source]=history[i];
+ $('era').innerHTML=img(k)+'<div><h4>'+year+' 年　'+title+'</h4><p>'+story+'<a class="ref" href="#s'+source+'">['+source+']</a></p></div>';
+});
+const trends=[
+ ['簇绒','2021 年下半年至 2022 年下半年','00012100000000'],
+ ['流体熊','2021 年底至 2022 年中','00012000000000'],
+ ['奶油胶','2021 至 2023 年','00112121000000'],
+ ['石膏娃娃','2022 至 2024 年','00001111110000'],
+ ['漆扇','2024 年春至 2024 年下半年','00000000210000'],
+ ['友谊串珠','2023 至 2024 年','00000011220000'],
+ ['拼豆','2024 年底至 2026 年，调研时仍在持续','00000000012211'],
+ ['扭扭棒','2022 至 2024 年','00001111110000'],
+ ['香薰蜡烛','2020 至 2022 年','11211000000000']
+];
+$('trends').innerHTML='<div class="yearsRow"><span></span>'+Array.from({length:7},(_,i)=>'<b>'+(2020+i)+'</b>').join('')+'</div>'+trends.map(([t,desc,series])=>'<button aria-label="'+t+'，'+desc+'"><span>'+t+'</span>'+[...series].map(v=>'<i class="phase'+v+'"></i>').join('')+'</button>').join('');
+group('trends',i=>$('trendInfo').textContent=trends[i][0]+'　'+trends[i][1],6);
+document.querySelectorAll('.notes a').forEach(a=>{a.target='_blank';a.rel='noopener'});
+if(window.IntersectionObserver&&!calm.matches){
+ const obs=new IntersectionObserver(entries=>entries.forEach(e=>{
+  if(!e.isIntersecting)return;
+  obs.unobserve(e.target);
+  if(!e.target.animate)return;
+  e.target.animate([{transform:'translateY(19px)',opacity:.26},{transform:'none',opacity:1}],{duration:550,easing:'ease-out'});
+  e.target.querySelectorAll('.track i').forEach((b,i)=>b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:540,delay:i*34,easing:'ease-out',fill:'backwards'}));
+ }),{threshold:.05});
+ document.querySelectorAll('.chart,.cards,.wideHeading,.studio,.roles,.chapter,#peopleGrid').forEach(el=>obs.observe(el));
 }
 schedule();
 })();
